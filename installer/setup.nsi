@@ -6,16 +6,16 @@ Unicode true
 !include "x64.nsh"
 !cd ".."
 Name "Drover for Phoenix"
-OutFile "dist\DroverPhoenix-Setup-0.1.1-x64.exe"
+OutFile "dist\DroverPhoenix-Setup-0.1.2-x64.exe"
 InstallDir "$LOCALAPPDATA\DroverPhoenix"
 InstallDirRegKey HKCU "Software\DroverPhoenix" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ShowInstDetails show
-VIProductVersion "0.1.1.0"
+VIProductVersion "0.1.2.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Drover for Phoenix"
 VIAddVersionKey /LANG=1033 "FileDescription" "Drover for Phoenix Setup"
-VIAddVersionKey /LANG=1033 "FileVersion" "0.1.1"
+VIAddVersionKey /LANG=1033 "FileVersion" "0.1.2"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "2026 Drover for Phoenix contributors"
 
 Var PhoenixFolder
@@ -24,6 +24,9 @@ Var Dialog
 Var FolderControl
 Var SunbirdControl
 Var Parameters
+Var AutoPhoenix
+Var AutoControl
+Var BrowseControl
 
 !insertmacro MUI_PAGE_WELCOME
 Page custom ConfigurePage ConfigureLeave
@@ -46,10 +49,12 @@ Function .onInit
  ${EndIf}
  StrCpy $PhoenixFolder "$LOCALAPPDATA\DiscordPhoenix\app"
  StrCpy $SunbirdMode "1"
+ StrCpy $AutoPhoenix "1"
  ${GetParameters} $Parameters
  ${GetOptions} $Parameters "/PHOENIX=" $0
  ${If} $0 != ""
   StrCpy $PhoenixFolder $0
+  StrCpy $AutoPhoenix "0"
  ${EndIf}
  ${GetOptions} $Parameters "/SUNBIRD=" $0
  ${If} $0 != ""
@@ -67,23 +72,41 @@ Function ConfigurePage
  ${If} $Dialog == error
   Abort
  ${EndIf}
- ${NSD_CreateLabel} 0 0 100% 28u "Select the folder containing Discord.exe or DiscordDevelopment.exe. Regular Electron Discord is not supported."
+ ${NSD_CreateCheckbox} 0 0 100% 18u "Download and install compatible Phoenix if needed"
+ Pop $AutoControl
+ ${If} $AutoPhoenix == "1"
+  ${NSD_Check} $AutoControl
+ ${EndIf}
+ ${NSD_OnClick} $AutoControl AutoChanged
+ ${NSD_CreateLabel} 0 23u 100% 20u "Automatic setup needs internet (about 261 MB). Existing Phoenix is kept."
  Pop $0
- ${NSD_CreateDirRequest} 0 35u 79% 14u "$PhoenixFolder"
+ ${NSD_CreateDirRequest} 0 48u 79% 14u "$PhoenixFolder"
  Pop $FolderControl
- ${NSD_CreateBrowseButton} 81% 35u 19% 14u "Browse..."
- Pop $0
- ${NSD_OnClick} $0 BrowsePhoenix
- ${NSD_CreateCheckbox} 0 65u 100% 16u "Include Sunbird and launch Phoenix through it"
+ ${NSD_CreateBrowseButton} 81% 48u 19% 14u "Browse..."
+ Pop $BrowseControl
+ ${NSD_OnClick} $BrowseControl BrowsePhoenix
+ ${NSD_CreateCheckbox} 0 72u 100% 16u "Include Sunbird and launch Phoenix through it"
  Pop $SunbirdControl
  ${If} $SunbirdMode == "1"
   ${NSD_Check} $SunbirdControl
  ${EndIf}
- ${NSD_CreateLabel} 0 88u 100% 38u "Sunbird is included in this installer. An existing installation and its settings are kept. Sunbird requires Phoenix in its standard AppData folder. Discord itself is not included."
+ ${NSD_CreateLabel} 0 96u 100% 42u "Sunbird is included. Existing settings are kept. To use your own native Phoenix folder, turn off automatic setup and Sunbird. Regular Discord is not supported."
  Pop $0
- ${NSD_CreateLabel} 0 132u 100% 28u "Direct mode: no proxy login, Discord token, or API key is needed. Your Discord files and profile stay in their current location."
- Pop $0
+ Call AutoChanged
  nsDialogs::Show
+FunctionEnd
+
+Function AutoChanged
+ ${NSD_GetState} $AutoControl $AutoPhoenix
+ ${If} $AutoPhoenix == "1"
+  StrCpy $PhoenixFolder "$LOCALAPPDATA\DiscordPhoenix\app"
+  ${NSD_SetText} $FolderControl "$PhoenixFolder"
+  EnableWindow $FolderControl 0
+  EnableWindow $BrowseControl 0
+ ${Else}
+  EnableWindow $FolderControl 1
+  EnableWindow $BrowseControl 1
+ ${EndIf}
 FunctionEnd
 
 Function BrowsePhoenix
@@ -96,12 +119,16 @@ Function BrowsePhoenix
 FunctionEnd
 
 Function ConfigureLeave
+ ${NSD_GetState} $AutoControl $AutoPhoenix
  ${NSD_GetText} $FolderControl $PhoenixFolder
  ${NSD_GetState} $SunbirdControl $SunbirdMode
  Call ValidateTarget
 FunctionEnd
 
 Function ValidateTarget
+ ${If} $AutoPhoenix == "1"
+  StrCpy $PhoenixFolder "$LOCALAPPDATA\DiscordPhoenix\app"
+ ${Else}
  nsExec::ExecToStack '"$PLUGINSDIR\validate.exe" --validate-folder "$PhoenixFolder"'
  Pop $0
  Pop $1
@@ -110,6 +137,7 @@ Function ValidateTarget
    MessageBox MB_OK|MB_ICONEXCLAMATION "Choose a Windows x64 Discord Phoenix folder. This folder did not contain a supported native Phoenix executable."
   SetErrorLevel 2
   Abort
+ ${EndIf}
  ${EndIf}
  ${If} $SunbirdMode != "0"
   ${If} $SunbirdMode != "1"
@@ -145,6 +173,23 @@ Section "Install"
    Abort
   ${EndIf}
  new_install:
+ ${If} $AutoPhoenix == "1"
+  DetailPrint "Downloading and verifying compatible Phoenix if needed..."
+  ExecWait '"$PLUGINSDIR\validate.exe" --ensure-phoenix' $0
+  ${If} $0 != "0"
+   IfSilent +2
+    MessageBox MB_OK|MB_ICONSTOP "Phoenix setup failed. Check your internet connection and try again. An incompatible existing Phoenix installation must be moved or updated separately."
+   SetErrorLevel 2
+   Abort
+  ${EndIf}
+  nsExec::ExecToStack '"$PLUGINSDIR\validate.exe" --validate-folder "$PhoenixFolder"'
+  Pop $0
+  Pop $1
+  ${If} $0 != "0"
+   SetErrorLevel 2
+   Abort
+  ${EndIf}
+ ${EndIf}
  ${If} $SunbirdMode == "1"
   SetOutPath "$PLUGINSDIR\sunbird"
   File "build\sunbird\sunbird.exe"
@@ -173,7 +218,7 @@ Section "Install"
  CreateShortcut "$SMPROGRAMS\Drover for Phoenix.lnk" "$INSTDIR\DroverPhoenix.exe"
  WriteRegStr HKCU "Software\DroverPhoenix" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayName" "Drover for Phoenix"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayVersion" "0.1.1"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayVersion" "0.1.2"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "Publisher" "Drover for Phoenix contributors"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "UninstallString" '"$INSTDIR\Uninstall.exe"'

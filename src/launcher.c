@@ -15,6 +15,8 @@ static wchar_t event_name[80], mutex_name[80];
 static FILE *log_file;
 static int runtime_seen;
 int install_sunbird(const wchar_t *home,const wchar_t *destination);
+int install_phoenix(const wchar_t *home,const wchar_t *folder);
+int verify_phoenix_download(const wchar_t *path);
 static int join(wchar_t *out,const wchar_t *base,const wchar_t *name) {
     if(wcslen(base)+wcslen(name)+2>MAX_PATH) return 0;
     wcscpy(out,base);wcscat(out,L"\\");wcscat(out,name);return 1;
@@ -183,6 +185,23 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE previous,LPWSTR ignored,int sho
     int argc=0;wchar_t **argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     if(!argv) return 2;
     int quiet=argc>1,once=quiet&&!wcscmp(argv[1],L"--once");
+    if(argc>1&&!wcscmp(argv[1],L"--verify-phoenix-download")) {
+        int result=argc==3?verify_phoenix_download(argv[2]):2;LocalFree(argv);return result;
+    }
+    if(argc>1&&!wcscmp(argv[1],L"--ensure-phoenix")) {
+        wchar_t local[MAX_PATH],standard[MAX_PATH];
+        DWORD size=GetEnvironmentVariableW(L"LOCALAPPDATA",local,MAX_PATH);
+        if(argc!=2||!size||size>=MAX_PATH||!join(standard,local,L"DiscordPhoenix\\app")) {LocalFree(argv);return 2;}
+        if(select_target(standard)) {LocalFree(argv);return 0;}
+        static const wchar_t *names[]={L"Discord.exe",L"DiscordDevelopment.exe",L"DiscordCanary.exe",L"DiscordPTB.exe"};
+        wchar_t existing[MAX_PATH];
+        for(int i=0;i<4;++i) if(join(existing,standard,names[i])&&GetFileAttributesW(existing)!=INVALID_FILE_ATTRIBUTES) {
+            LocalFree(argv);return 2;
+        }
+        int result=install_phoenix(home,standard);
+        if(!result&&!select_target(standard)) result=2;
+        LocalFree(argv);return result;
+    }
     if(argc>1&&!wcscmp(argv[1],L"--install-sunbird")) {
         int result=argc==3?install_sunbird(home,argv[2]):2;
         LocalFree(argv);return result;

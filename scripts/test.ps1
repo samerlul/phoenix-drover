@@ -43,7 +43,7 @@ try {
     Require-Exit (Join-Path $project 'build/DroverPhoenix.exe') ('--validate-folder "'+$fixtureDirectory+'"')
     Write-Output 'PASS: native x64 Phoenix fixture accepted.'
     if(Test-Path 'HKCU:\Software\DroverPhoenix') {throw 'Remove an existing Drover for Phoenix installation before running installer integration tests.'}
-    $setup=Join-Path $project 'dist/DroverPhoenix-Setup-0.1.1-x64.exe'
+    $setup=Join-Path $project 'dist/DroverPhoenix-Setup-0.1.2-x64.exe'
     $invalid=Join-Path $testRoot 'Rejected Install'
     Require-Exit $setup ('/S /SUNBIRD=0 /PHOENIX="C:\Windows\System32" /D='+$invalid) 2
     if(Test-Path -LiteralPath (Join-Path $invalid 'DroverPhoenix.exe')) {throw 'Invalid target produced an installation.'}

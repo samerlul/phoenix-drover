@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot -Parent
-$version='0.1.1'
+$version='0.1.2'
 $dist=Join-Path $project 'dist'
 $setup=Join-Path $dist "DroverPhoenix-Setup-$version-x64.exe"
 $zipPath=Join-Path $dist "DroverPhoenix-Source-$version.zip"

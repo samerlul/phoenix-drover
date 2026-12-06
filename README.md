@@ -2,21 +2,21 @@
 
 A simple voice connection helper for Discord Phoenix, with Sunbird included in setup.
 
-## Download v0.1.1
+## Download v0.1.2
 
-- [Windows x64 installer](https://github.com/samerlul/phoenix-drover/releases/download/v0.1.1/DroverPhoenix-Setup-0.1.1-x64.exe)
-- [Source ZIP](https://github.com/samerlul/phoenix-drover/releases/download/v0.1.1/DroverPhoenix-Source-0.1.1.zip)
-- [SHA-256 checksums](https://github.com/samerlul/phoenix-drover/releases/download/v0.1.1/DroverPhoenix-SHA256SUMS-0.1.1.txt)
+- [Windows x64 installer](https://github.com/samerlul/phoenix-drover/releases/download/v0.1.2/DroverPhoenix-Setup-0.1.2-x64.exe)
+- [Source ZIP](https://github.com/samerlul/phoenix-drover/releases/download/v0.1.2/DroverPhoenix-Source-0.1.2.zip)
+- [SHA-256 checksums](https://github.com/samerlul/phoenix-drover/releases/download/v0.1.2/DroverPhoenix-SHA256SUMS-0.1.2.txt)
 
 This is an independent experimental helper inspired by [Discord Drover](https://github.com/hdrover/discord-drover). It includes an unmodified, separately licensed [Sunbird](https://github.com/sunbird-tools/sunbird) launcher and runtime. Discord and the upstream Drover program are not included. HTTP/SOCKS5 proxy configuration is not implemented in this release.
 
 ## Install
 
-1. Have a Windows x64 Phoenix build installed. Use a build supported by Sunbird when enabling that integration.
-2. Run `DroverPhoenix-Setup-0.1.1-x64.exe`.
-3. Select the folder containing Phoenix's `Discord.exe` or `DiscordDevelopment.exe`.
-4. Sunbird is included and selected by default. It requires Phoenix in `%LOCALAPPDATA%\DiscordPhoenix\app`. Uncheck the option to use a different Phoenix folder without Sunbird.
-5. Open **Drover for Phoenix** from the desktop or Start menu.
+1. Run `DroverPhoenix-Setup-0.1.2-x64.exe`.
+2. Leave automatic Phoenix setup and Sunbird selected. Missing Phoenix is downloaded (about 261 MB), verified with a pinned SHA-256 hash, and installed in its standard AppData folder. Internet is required.
+3. Open **Drover for Phoenix** from the desktop or Start menu.
+
+An existing compatible Phoenix installation is reused without replacing its executable. Automatic setup uses the Windows x64 build listed by [Sunbird](https://sunbird.tools/), downloaded from the mirror recorded in `vendor/phoenix.json`. Downloads with the wrong size or hash are rejected. To select a custom existing native Phoenix folder, turn off automatic setup and Sunbird first. Phoenix is downloaded during setup rather than embedded in the installer.
 
 The helper installs per user in `%LOCALAPPDATA%\DroverPhoenix`; administrator access is not requested. When selected, the bundled Sunbird files are preinstalled to `%LOCALAPPDATA%\Sunbird`, without running them during setup. An existing Sunbird executable and all existing settings are preserved. Its first launch may download official updates or plugins according to Sunbird's own settings.
 
@@ -44,7 +44,7 @@ Requirements: Windows x64, PowerShell, MinGW-w64 GCC (with `windres`), and NSIS 
 
 If these tools are on `PATH`, omit their parameters. Building downloads the official Sunbird files pinned in `vendor/sunbird.json` and checks their SHA-256 values. A changed upstream file is rejected; update the pin deliberately when upgrading Sunbird. Upload the three versioned files from `dist` as release assets. Commit source files, not `build`, `dist`, `settings.ini`, or logs. Fresh random padding means hashes change between builds.
 
-For unattended setup, `/S /PHOENIX="C:\path\to\Phoenix" /SUNBIRD=0` selects a native client without Sunbird; `/D=...` optionally chooses the helper installation folder and must be last. `DroverPhoenix.exe --check` validates local configuration, `--once` attaches without remaining in the background, and `--stop` stops its monitor. These commands never close Phoenix or unload a DLL from a running call.
+For unattended setup, `/S` uses automatic Phoenix setup with Sunbird. `/S /PHOENIX="C:\path\to\Phoenix" /SUNBIRD=0` selects an existing native client without Sunbird; `/D=...` optionally chooses the helper installation folder and must be last. `DroverPhoenix.exe --check` validates local configuration, `--once` attaches without remaining in the background, and `--stop` stops its monitor. These monitor commands never close Phoenix or unload a DLL from a running call. Fresh automatic installation closes only a new client started by the prerequisite installer before Sunbird is used.
 
 ## Validation
 

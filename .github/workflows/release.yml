@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: phoenix-drover-release-v0.1.1
+  group: phoenix-drover-release-v0.1.2
   cancel-in-progress: false
 
 jobs:
@@ -40,14 +40,15 @@ jobs:
           }
           ./scripts/build.ps1 -GccDirectory $env:GCC_DIRECTORY -NsisPath $nsis
           ./scripts/test.ps1 -GccDirectory $env:GCC_DIRECTORY
+          ./tests/phoenix-prerequisite.ps1 -Launcher (Join-Path (Get-Location) 'build/DroverPhoenix.exe')
           ./scripts/package.ps1
-      - name: Publish v0.1.1
+      - name: Publish v0.1.2
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('DroverPhoenix-Setup-0.1.1-x64.exe', 'DroverPhoenix-Source-0.1.1.zip', 'DroverPhoenix-SHA256SUMS-0.1.1.txt')
+          $names = @('DroverPhoenix-Setup-0.1.2-x64.exe', 'DroverPhoenix-Source-0.1.2.zip', 'DroverPhoenix-SHA256SUMS-0.1.2.txt')
           $headers = @{
             Authorization = "Bearer $env:GH_TOKEN"
             Accept = 'application/vnd.github+json'
@@ -56,16 +57,16 @@ jobs:
           $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
           $release = $null
           try {
-            $release = Invoke-RestMethod -Uri "$api/releases/tags/v0.1.1" -Headers $headers
+            $release = Invoke-RestMethod -Uri "$api/releases/tags/v0.1.2" -Headers $headers
           } catch {
             if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
           }
           if (-not $release) {
             $body = @{
-              tag_name = 'v0.1.1'
+              tag_name = 'v0.1.2'
               target_commitish = $env:GITHUB_SHA
-              name = 'Phoenix Drover v0.1.1'
-              body = "Sunbird is now included and selected by default in setup. Existing Sunbird installations and settings are preserved.`n`nDownload the Windows x64 installer below. Source ZIP and SHA-256 checksums are included.`n`nRequires an existing compatible Discord Phoenix installation. Sunbird is bundled unmodified with its EUPL-1.2 license and corresponding source notice."
+              name = 'Phoenix Drover v0.1.2'
+              body = "Phoenix is now downloaded and installed automatically when needed. Sunbird is included and selected by default. Existing compatible installations and settings are preserved.`n`nDownload the Windows x64 installer below. Source ZIP and SHA-256 checksums are included.`n`nInternet is required for the verified Phoenix download (about 261 MB). Sunbird is bundled unmodified with its EUPL-1.2 license and corresponding source notice."
               draft = $false
               prerelease = $false
             } | ConvertTo-Json
