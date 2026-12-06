@@ -14,6 +14,7 @@ static wchar_t home[MAX_PATH], folder[MAX_PATH], target[MAX_PATH], dll[MAX_PATH]
 static wchar_t event_name[80], mutex_name[80];
 static FILE *log_file;
 static int runtime_seen;
+int install_sunbird(const wchar_t *home,const wchar_t *destination);
 static int join(wchar_t *out,const wchar_t *base,const wchar_t *name) {
     if(wcslen(base)+wcslen(name)+2>MAX_PATH) return 0;
     wcscpy(out,base);wcscat(out,L"\\");wcscat(out,name);return 1;
@@ -182,6 +183,10 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE previous,LPWSTR ignored,int sho
     int argc=0;wchar_t **argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     if(!argv) return 2;
     int quiet=argc>1,once=quiet&&!wcscmp(argv[1],L"--once");
+    if(argc>1&&!wcscmp(argv[1],L"--install-sunbird")) {
+        int result=argc==3?install_sunbird(home,argv[2]):2;
+        LocalFree(argv);return result;
+    }
     if(argc>1&&!wcscmp(argv[1],L"--validate-folder")) {
         int result=argc==3&&select_target(argv[2]);LocalFree(argv);return result?0:2;
     }

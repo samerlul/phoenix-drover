@@ -6,16 +6,16 @@ Unicode true
 !include "x64.nsh"
 !cd ".."
 Name "Drover for Phoenix"
-OutFile "dist\DroverPhoenix-Setup-0.1.0-x64.exe"
+OutFile "dist\DroverPhoenix-Setup-0.1.1-x64.exe"
 InstallDir "$LOCALAPPDATA\DroverPhoenix"
 InstallDirRegKey HKCU "Software\DroverPhoenix" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ShowInstDetails show
-VIProductVersion "0.1.0.0"
+VIProductVersion "0.1.1.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Drover for Phoenix"
 VIAddVersionKey /LANG=1033 "FileDescription" "Drover for Phoenix Setup"
-VIAddVersionKey /LANG=1033 "FileVersion" "0.1.0"
+VIAddVersionKey /LANG=1033 "FileVersion" "0.1.1"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "2026 Drover for Phoenix contributors"
 
 Var PhoenixFolder
@@ -45,9 +45,7 @@ Function .onInit
   Abort
  ${EndIf}
  StrCpy $PhoenixFolder "$LOCALAPPDATA\DiscordPhoenix\app"
- StrCpy $SunbirdMode "0"
- IfFileExists "$LOCALAPPDATA\Sunbird\sunbird.exe" 0 +2
-  StrCpy $SunbirdMode "1"
+ StrCpy $SunbirdMode "1"
  ${GetParameters} $Parameters
  ${GetOptions} $Parameters "/PHOENIX=" $0
  ${If} $0 != ""
@@ -76,12 +74,12 @@ Function ConfigurePage
  ${NSD_CreateBrowseButton} 81% 35u 19% 14u "Browse..."
  Pop $0
  ${NSD_OnClick} $0 BrowsePhoenix
- ${NSD_CreateCheckbox} 0 65u 100% 16u "Launch through my installed Sunbird"
+ ${NSD_CreateCheckbox} 0 65u 100% 16u "Include Sunbird and launch Phoenix through it"
  Pop $SunbirdControl
  ${If} $SunbirdMode == "1"
   ${NSD_Check} $SunbirdControl
  ${EndIf}
- ${NSD_CreateLabel} 0 88u 100% 32u "Sunbird integration uses its standard AppData Phoenix installation. This setup installs only the voice helper; it does not download Discord or Sunbird."
+ ${NSD_CreateLabel} 0 88u 100% 38u "Sunbird is included in this installer. An existing installation and its settings are kept. Sunbird requires Phoenix in its standard AppData folder. Discord itself is not included."
  Pop $0
  ${NSD_CreateLabel} 0 132u 100% 28u "Direct mode: no proxy login, Discord token, or API key is needed. Your Discord files and profile stay in their current location."
  Pop $0
@@ -126,11 +124,6 @@ Function ValidateTarget
    SetErrorLevel 2
    Abort
   ${EndIf}
-  IfFileExists "$LOCALAPPDATA\Sunbird\sunbird.exe" +5
-   IfSilent +2
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Install Sunbird first, or turn off Sunbird integration."
-   SetErrorLevel 2
-   Abort
  ${EndIf}
 FunctionEnd
 
@@ -152,6 +145,21 @@ Section "Install"
    Abort
   ${EndIf}
  new_install:
+ ${If} $SunbirdMode == "1"
+  SetOutPath "$PLUGINSDIR\sunbird"
+  File "build\sunbird\sunbird.exe"
+  File "build\sunbird\phoenix.dll"
+  File "build\sunbird\version.txt"
+  File "build\sunbird\LICENSE-Sunbird.txt"
+  File "build\sunbird\NOTICE-PhoenixDrover.txt"
+  ExecWait '"$PLUGINSDIR\validate.exe" --install-sunbird "$LOCALAPPDATA\Sunbird"' $0
+  ${If} $0 != "0"
+   IfSilent +2
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Sunbird could not be installed without replacing existing files. Your existing files were preserved. Check the Sunbird folder and try again, or turn off Sunbird integration."
+   SetErrorLevel 2
+   Abort
+  ${EndIf}
+ ${EndIf}
  SetOutPath "$INSTDIR"
  File "build\DroverPhoenix.exe"
  File "build\PhoenixDroverBridge.dll"
@@ -165,7 +173,7 @@ Section "Install"
  CreateShortcut "$SMPROGRAMS\Drover for Phoenix.lnk" "$INSTDIR\DroverPhoenix.exe"
  WriteRegStr HKCU "Software\DroverPhoenix" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayName" "Drover for Phoenix"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayVersion" "0.1.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayVersion" "0.1.1"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "Publisher" "Drover for Phoenix contributors"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "UninstallString" '"$INSTDIR\Uninstall.exe"'

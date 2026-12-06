@@ -16,9 +16,10 @@ if(-not (Test-Path -LiteralPath $NsisPath)) {throw 'NSIS makensis.exe not found.
 Push-Location $project
 try {
     New-Item -ItemType Directory -Path build,dist -Force | Out-Null
+    & './scripts/prepare-sunbird.ps1'
     & $windres src/app.rc -O coff -o build/app.res
     if($LASTEXITCODE) {throw 'Resource build failed.'}
-    & $gcc -std=c11 -Wall -Wextra -Werror -O2 -s -static -municode -mwindows src/launcher.c build/app.res -lshell32 -lversion -o build/DroverPhoenix.exe
+    & $gcc -std=c11 -Wall -Wextra -Werror -O2 -s -static -municode -mwindows src/launcher.c src/sunbird.c build/app.res -lshell32 -lversion -o build/DroverPhoenix.exe
     if($LASTEXITCODE) {throw 'Launcher build failed.'}
     & $gcc -std=c11 -Wall -Wextra -Werror -O2 -s -static -shared src/bridge.c -lws2_32 -o build/PhoenixDroverBridge.dll
     if($LASTEXITCODE) {throw 'Bridge build failed.'}
@@ -29,7 +30,7 @@ try {
     [IO.File]::WriteAllBytes((Join-Path $project 'build/drover-packet.bin'),$padding)
     & $NsisPath /V2 installer/setup.nsi
     if($LASTEXITCODE) {throw 'Installer build failed.'}
-    $setup=Get-Item dist/DroverPhoenix-Setup-0.1.0-x64.exe
+    $setup=Get-Item dist/DroverPhoenix-Setup-0.1.1-x64.exe
     $checksum=(Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText((Join-Path $project 'dist/SHA256SUMS.txt'),"$checksum  $($setup.Name)`n",(New-Object Text.UTF8Encoding $false))
     Write-Output "Built $($setup.Name)"

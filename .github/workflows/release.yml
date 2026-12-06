@@ -10,55 +10,61 @@ permissions:
   contents: write
 
 concurrency:
-  group: phoenix-drover-release-v0.1.0
+  group: phoenix-drover-release-v0.1.1
   cancel-in-progress: false
 
 jobs:
   release:
     runs-on: windows-latest
     steps:
-      - name: Verify downloads and publish v0.1.0
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Windows compiler
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Build, test, and package
+        shell: pwsh
+        env:
+          GCC_DIRECTORY: ${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (-not (Test-Path -LiteralPath $nsis)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation failed.' }
+          }
+          ./scripts/build.ps1 -GccDirectory $env:GCC_DIRECTORY -NsisPath $nsis
+          ./scripts/test.ps1 -GccDirectory $env:GCC_DIRECTORY
+          ./scripts/package.ps1
+      - name: Publish v0.1.1
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $repository = $env:GITHUB_REPOSITORY
-          $commit = $env:GITHUB_SHA
-          $names = @('DroverPhoenix-Setup-0.1.0-x64.exe', 'DroverPhoenix-Source-0.1.0.zip', 'DroverPhoenix-SHA256SUMS.txt')
+          $names = @('DroverPhoenix-Setup-0.1.1-x64.exe', 'DroverPhoenix-Source-0.1.1.zip', 'DroverPhoenix-SHA256SUMS-0.1.1.txt')
           $headers = @{
             Authorization = "Bearer $env:GH_TOKEN"
             Accept = 'application/vnd.github+json'
             'X-GitHub-Api-Version' = '2022-11-28'
           }
-          $files = @{}
-          foreach ($name in $names) {
-            $path = Join-Path $env:RUNNER_TEMP $name
-            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repository/$commit/downloads/$name" -OutFile $path
-            $files[$name] = $path
-          }
-          foreach ($line in Get-Content -LiteralPath $files['DroverPhoenix-SHA256SUMS.txt']) {
-            if ($line -notmatch '^([a-fA-F0-9]{64})\s+(.+)$') { throw 'Invalid checksum manifest.' }
-            $expected = $Matches[1]
-            $name = $Matches[2]
-            if (-not $files.ContainsKey($name)) { throw 'Unexpected checksum filename.' }
-            if ((Get-FileHash -LiteralPath $files[$name] -Algorithm SHA256).Hash -ne $expected) {
-              throw "Checksum mismatch: $name"
-            }
-          }
-          $api = "https://api.github.com/repos/$repository"
+          $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
           $release = $null
           try {
-            $release = Invoke-RestMethod -Uri "$api/releases/tags/v0.1.0" -Headers $headers
+            $release = Invoke-RestMethod -Uri "$api/releases/tags/v0.1.1" -Headers $headers
           } catch {
             if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
           }
           if (-not $release) {
             $body = @{
-              tag_name = 'v0.1.0'
-              target_commitish = $commit
-              name = 'Phoenix Drover v0.1.0'
-              body = "A simple voice connection helper for Discord Phoenix, with optional Sunbird support.`n`nDownload the Windows x64 installer below. Source ZIP and SHA-256 checksums are included.`n`nDirect mode only. Requires an existing Windows x64 Discord Phoenix installation."
+              tag_name = 'v0.1.1'
+              target_commitish = $env:GITHUB_SHA
+              name = 'Phoenix Drover v0.1.1'
+              body = "Sunbird is now included and selected by default in setup. Existing Sunbird installations and settings are preserved.`n`nDownload the Windows x64 installer below. Source ZIP and SHA-256 checksums are included.`n`nRequires an existing compatible Discord Phoenix installation. Sunbird is bundled unmodified with its EUPL-1.2 license and corresponding source notice."
               draft = $false
               prerelease = $false
             } | ConvertTo-Json
@@ -66,15 +72,15 @@ jobs:
           }
           $upload = $release.upload_url -replace '\{.*\}$', ''
           foreach ($name in $names) {
-            $hash = (Get-FileHash -LiteralPath $files[$name] -Algorithm SHA256).Hash.ToLowerInvariant()
+            $path = Join-Path 'dist' $name
+            $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
             $existing = @($release.assets | Where-Object { $_.name -eq $name })
             if ($existing.Count) {
-              if ($existing[0].digest -ne "sha256:$hash") { throw "An existing asset has a different or unknown digest: $name" }
+              if ($existing[0].digest -ne "sha256:$hash") { throw "Existing asset differs: $name" }
               continue
             }
-            $encodedName = [Uri]::EscapeDataString($name)
-            Invoke-RestMethod -Uri "${upload}?name=$encodedName" -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $files[$name] | Out-Null
+            $encoded = [Uri]::EscapeDataString($name)
+            Invoke-RestMethod -Uri "${upload}?name=$encoded" -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $path | Out-Null
             Write-Output "Uploaded $name"
           }
           Write-Output "Published $($release.html_url)"
-

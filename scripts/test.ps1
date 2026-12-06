@@ -38,10 +38,11 @@ try {
         if($LASTEXITCODE) {throw 'Optional padding test failed.'}
     } finally {Pop-Location}
     & './tests/launcher.ps1' -Launcher (Join-Path $project 'build/DroverPhoenix.exe')
+    & './tests/sunbird-install.ps1' -Launcher (Join-Path $project 'build/DroverPhoenix.exe')
     Require-Exit (Join-Path $project 'build/DroverPhoenix.exe') ('--validate-folder "'+$fixtureDirectory+'"')
     Write-Output 'PASS: native x64 Phoenix fixture accepted.'
     if(Test-Path 'HKCU:\Software\DroverPhoenix') {throw 'Remove an existing Drover for Phoenix installation before running installer integration tests.'}
-    $setup=Join-Path $project 'dist/DroverPhoenix-Setup-0.1.0-x64.exe'
+    $setup=Join-Path $project 'dist/DroverPhoenix-Setup-0.1.1-x64.exe'
     $invalid=Join-Path $testRoot 'Rejected Install'
     Require-Exit $setup ('/S /SUNBIRD=0 /PHOENIX="C:\Windows\System32" /D='+$invalid) 2
     if(Test-Path -LiteralPath (Join-Path $invalid 'DroverPhoenix.exe')) {throw 'Invalid target produced an installation.'}
