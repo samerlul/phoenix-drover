@@ -1,0 +1,210 @@
+Unicode true
+!include "MUI2.nsh"
+!include "nsDialogs.nsh"
+!include "LogicLib.nsh"
+!include "FileFunc.nsh"
+!include "x64.nsh"
+!cd ".."
+Name "Drover for Phoenix"
+OutFile "dist\DroverPhoenix-Setup-0.1.0-x64.exe"
+InstallDir "$LOCALAPPDATA\DroverPhoenix"
+InstallDirRegKey HKCU "Software\DroverPhoenix" "InstallLocation"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+ShowInstDetails show
+VIProductVersion "0.1.0.0"
+VIAddVersionKey /LANG=1033 "ProductName" "Drover for Phoenix"
+VIAddVersionKey /LANG=1033 "FileDescription" "Drover for Phoenix Setup"
+VIAddVersionKey /LANG=1033 "FileVersion" "0.1.0"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "2026 Drover for Phoenix contributors"
+
+Var PhoenixFolder
+Var SunbirdMode
+Var Dialog
+Var FolderControl
+Var SunbirdControl
+Var Parameters
+
+!insertmacro MUI_PAGE_WELCOME
+Page custom ConfigurePage ConfigureLeave
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\DroverPhoenix.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Open Phoenix with Drover"
+!define MUI_FINISHPAGE_RUN_NOTCHECKED
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+
+Function .onInit
+ SetShellVarContext current
+ SetRegView 64
+ ${IfNot} ${RunningX64}
+  MessageBox MB_OK|MB_ICONSTOP "This release requires Windows x64."
+  SetErrorLevel 2
+  Abort
+ ${EndIf}
+ StrCpy $PhoenixFolder "$LOCALAPPDATA\DiscordPhoenix\app"
+ StrCpy $SunbirdMode "0"
+ IfFileExists "$LOCALAPPDATA\Sunbird\sunbird.exe" 0 +2
+  StrCpy $SunbirdMode "1"
+ ${GetParameters} $Parameters
+ ${GetOptions} $Parameters "/PHOENIX=" $0
+ ${If} $0 != ""
+  StrCpy $PhoenixFolder $0
+ ${EndIf}
+ ${GetOptions} $Parameters "/SUNBIRD=" $0
+ ${If} $0 != ""
+  StrCpy $SunbirdMode $0
+ ${EndIf}
+ InitPluginsDir
+ SetOutPath "$PLUGINSDIR"
+ File /oname=validate.exe "build\DroverPhoenix.exe"
+FunctionEnd
+
+Function ConfigurePage
+ !insertmacro MUI_HEADER_TEXT "Connect to Discord Phoenix" "Choose the native Phoenix client you want to launch."
+ nsDialogs::Create 1018
+ Pop $Dialog
+ ${If} $Dialog == error
+  Abort
+ ${EndIf}
+ ${NSD_CreateLabel} 0 0 100% 28u "Select the folder containing Discord.exe or DiscordDevelopment.exe. Regular Electron Discord is not supported."
+ Pop $0
+ ${NSD_CreateDirRequest} 0 35u 79% 14u "$PhoenixFolder"
+ Pop $FolderControl
+ ${NSD_CreateBrowseButton} 81% 35u 19% 14u "Browse..."
+ Pop $0
+ ${NSD_OnClick} $0 BrowsePhoenix
+ ${NSD_CreateCheckbox} 0 65u 100% 16u "Launch through my installed Sunbird"
+ Pop $SunbirdControl
+ ${If} $SunbirdMode == "1"
+  ${NSD_Check} $SunbirdControl
+ ${EndIf}
+ ${NSD_CreateLabel} 0 88u 100% 32u "Sunbird integration uses its standard AppData Phoenix installation. This setup installs only the voice helper; it does not download Discord or Sunbird."
+ Pop $0
+ ${NSD_CreateLabel} 0 132u 100% 28u "Direct mode: no proxy login, Discord token, or API key is needed. Your Discord files and profile stay in their current location."
+ Pop $0
+ nsDialogs::Show
+FunctionEnd
+
+Function BrowsePhoenix
+ nsDialogs::SelectFolderDialog "Choose the Discord Phoenix app folder" "$PhoenixFolder"
+ Pop $0
+ ${If} $0 != error
+  StrCpy $PhoenixFolder $0
+  ${NSD_SetText} $FolderControl "$PhoenixFolder"
+ ${EndIf}
+FunctionEnd
+
+Function ConfigureLeave
+ ${NSD_GetText} $FolderControl $PhoenixFolder
+ ${NSD_GetState} $SunbirdControl $SunbirdMode
+ Call ValidateTarget
+FunctionEnd
+
+Function ValidateTarget
+ nsExec::ExecToStack '"$PLUGINSDIR\validate.exe" --validate-folder "$PhoenixFolder"'
+ Pop $0
+ Pop $1
+ ${If} $0 != "0"
+  IfSilent +2
+   MessageBox MB_OK|MB_ICONEXCLAMATION "Choose a Windows x64 Discord Phoenix folder. This folder did not contain a supported native Phoenix executable."
+  SetErrorLevel 2
+  Abort
+ ${EndIf}
+ ${If} $SunbirdMode != "0"
+  ${If} $SunbirdMode != "1"
+   SetErrorLevel 2
+   Abort
+  ${EndIf}
+  GetFullPathName $0 "$PhoenixFolder"
+  GetFullPathName $1 "$LOCALAPPDATA\DiscordPhoenix\app"
+  ${If} $0 != $1
+   IfSilent +2
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Sunbird requires Phoenix in its standard AppData folder. Select that folder or turn off Sunbird integration."
+   SetErrorLevel 2
+   Abort
+  ${EndIf}
+  IfFileExists "$LOCALAPPDATA\Sunbird\sunbird.exe" +5
+   IfSilent +2
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Install Sunbird first, or turn off Sunbird integration."
+   SetErrorLevel 2
+   Abort
+ ${EndIf}
+FunctionEnd
+
+Section "Install"
+ Call ValidateTarget
+ IfFileExists "$INSTDIR\DroverPhoenix.exe" 0 new_install
+  ExecWait '"$INSTDIR\DroverPhoenix.exe" --stop' $0
+  ${If} $0 != "0"
+   IfSilent +2
+    MessageBox MB_OK|MB_ICONEXCLAMATION "The voice helper is still stopping. Wait a moment and run setup again."
+   SetErrorLevel 2
+   Abort
+  ${EndIf}
+  ExecWait '"$INSTDIR\DroverPhoenix.exe" --in-use' $0
+  ${If} $0 != "0"
+   IfSilent +2
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Close Phoenix before updating Drover for Phoenix, then run setup again."
+   SetErrorLevel 2
+   Abort
+  ${EndIf}
+ new_install:
+ SetOutPath "$INSTDIR"
+ File "build\DroverPhoenix.exe"
+ File "build\PhoenixDroverBridge.dll"
+ File "build\drover-packet.bin"
+ File "README.md"
+ File "LICENSE"
+ WriteINIStr "$INSTDIR\settings.ini" "Phoenix" "Folder" "$PhoenixFolder"
+ WriteINIStr "$INSTDIR\settings.ini" "Integration" "Sunbird" "$SunbirdMode"
+ WriteUninstaller "$INSTDIR\Uninstall.exe"
+ CreateShortcut "$DESKTOP\Drover for Phoenix.lnk" "$INSTDIR\DroverPhoenix.exe" "" "$PhoenixFolder\Discord.exe"
+ CreateShortcut "$SMPROGRAMS\Drover for Phoenix.lnk" "$INSTDIR\DroverPhoenix.exe"
+ WriteRegStr HKCU "Software\DroverPhoenix" "InstallLocation" "$INSTDIR"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayName" "Drover for Phoenix"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayVersion" "0.1.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "Publisher" "Drover for Phoenix contributors"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "InstallLocation" "$INSTDIR"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+ WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "NoModify" 1
+ WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "NoRepair" 1
+SectionEnd
+
+Function un.onInit
+ SetShellVarContext current
+ SetRegView 64
+ ExecWait '"$INSTDIR\DroverPhoenix.exe" --stop' $0
+ ${If} $0 != "0"
+  IfSilent +2
+   MessageBox MB_OK|MB_ICONEXCLAMATION "The voice helper is still stopping. Wait a moment and try uninstalling again."
+  SetErrorLevel 2
+  Abort
+ ${EndIf}
+ ExecWait '"$INSTDIR\DroverPhoenix.exe" --in-use' $0
+ ${If} $0 == "1"
+  IfSilent +2
+   MessageBox MB_OK|MB_ICONEXCLAMATION "Close Phoenix before uninstalling its voice helper, then run uninstall again."
+  SetErrorLevel 2
+  Abort
+ ${EndIf}
+FunctionEnd
+
+Section "Uninstall"
+ Delete "$DESKTOP\Drover for Phoenix.lnk"
+ Delete "$SMPROGRAMS\Drover for Phoenix.lnk"
+ Delete "$INSTDIR\DroverPhoenix.exe"
+ Delete "$INSTDIR\PhoenixDroverBridge.dll"
+ Delete "$INSTDIR\drover-packet.bin"
+ Delete "$INSTDIR\README.md"
+ Delete "$INSTDIR\LICENSE"
+ Delete "$INSTDIR\settings.ini"
+ Delete "$INSTDIR\launcher.log"
+ Delete "$INSTDIR\phoenix-drover-bridge.log"
+ Delete "$INSTDIR\Uninstall.exe"
+ RMDir "$INSTDIR"
+ DeleteRegKey HKCU "Software\DroverPhoenix"
+ DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix"
+SectionEnd
