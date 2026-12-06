@@ -3,6 +3,7 @@ $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot -Parent
 if($GccDirectory) {$gcc=Join-Path $GccDirectory 'gcc.exe';$windres=Join-Path $GccDirectory 'windres.exe'}
 else {$gcc=(Get-Command gcc.exe).Source;$windres=(Get-Command windres.exe).Source}
+$env:PATH=(Split-Path $gcc -Parent)+';'+$env:PATH
 function Require-Exit([string]$File,[string]$Arguments,[int]$Expected=0) {
     $process=Start-Process -FilePath $File -ArgumentList $Arguments -PassThru -WindowStyle Hidden
     if(-not $process.WaitForExit(30000)) {throw "Timed out: $([IO.Path]::GetFileName($File))"}

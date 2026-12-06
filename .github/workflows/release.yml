@@ -27,6 +27,7 @@ jobs:
           msystem: UCRT64
           install: mingw-w64-ucrt-x86_64-gcc
       - name: Build, test, and package
+        # Build scripts add the compiler directory for windres subprocesses.
         shell: pwsh
         env:
           GCC_DIRECTORY: ${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin

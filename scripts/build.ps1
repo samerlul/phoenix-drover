@@ -7,6 +7,8 @@ function Resolve-Compiler([string]$Name) {
 }
 $gcc=Resolve-Compiler 'gcc.exe'
 $windres=Resolve-Compiler 'windres.exe'
+# windres invokes the GCC preprocessor as a child process.
+$env:PATH=(Split-Path $gcc -Parent)+';'+$env:PATH
 if(-not $NsisPath) {
     $command=Get-Command makensis.exe -ErrorAction SilentlyContinue
     if($command) {$NsisPath=$command.Source}
