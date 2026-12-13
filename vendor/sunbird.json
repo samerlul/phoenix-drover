@@ -1,10 +1,12 @@
 {
-  "launcher_version": "v0.7.0",
-  "launcher_url": "https://github.com/sunbird-tools/sunbird/releases/download/v0.7.0/sunbird-windows-x86_64.exe",
-  "launcher_sha256": "6c7cdfa65f8364928370d352d4ba07bf40856c11a492c48aa63d76e258b23187",
-  "loader_version": "2026.12.06.0103-54433f4",
-  "loader_url": "https://assets.sunbird.tools/plugins/phoenix-windows-x86_64.dll",
-  "loader_sha256": "3578edc473f428e4bd4fd368f60494ad2def7a2644cb73f942ad6371b2fc321e",
-  "source_commit": "54433f4ea800e0b234d1e1b748f8057f62fd5dc3",
-  "source_url": "https://github.com/sunbird-tools/sunbird/tree/54433f4ea800e0b234d1e1b748f8057f62fd5dc3"
+  "launcher_version": "v0.8.2",
+  "launcher_url": "https://github.com/sunbird-tools/sunbird/releases/download/v0.8.2/sunbird-windows-x86_64.exe",
+  "launcher_sha256": "60bb5113c96d23856b78a20f4d2b1c598a847fecd28e880fd7cfce0495d24fe4",
+  "loader_version": "2026.12.12.2131-2282a20fd",
+  "loader_archive_url": "https://github.com/sunbird-tools/sunbird/releases/download/v0.8.2/site.tar.gz",
+  "loader_archive_sha256": "f3477590dac43e791d4b2e1cda645af4782189930d7ab65924d9d07f48dea716",
+  "loader_archive_member": "plugins/phoenix-windows-x86_64.dll",
+  "loader_sha256": "404ed249141658b024ab6f453b75a548e8de12f73d8dcdea84fe24b118843aac",
+  "source_commit": "2282a20fdf4fae8c2e643df545e6d4b140d5b497",
+  "source_url": "https://github.com/sunbird-tools/sunbird/tree/2282a20fdf4fae8c2e643df545e6d4b140d5b497"
 }

@@ -6,16 +6,16 @@ Unicode true
 !include "x64.nsh"
 !cd ".."
 Name "Drover for Phoenix"
-OutFile "dist\DroverPhoenix-Setup-0.1.2-x64.exe"
+OutFile "dist\DroverPhoenix-Setup-0.1.3-x64.exe"
 InstallDir "$LOCALAPPDATA\DroverPhoenix"
 InstallDirRegKey HKCU "Software\DroverPhoenix" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ShowInstDetails show
-VIProductVersion "0.1.2.0"
+VIProductVersion "0.1.3.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Drover for Phoenix"
 VIAddVersionKey /LANG=1033 "FileDescription" "Drover for Phoenix Setup"
-VIAddVersionKey /LANG=1033 "FileVersion" "0.1.2"
+VIAddVersionKey /LANG=1033 "FileVersion" "0.1.3"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "2026 Drover for Phoenix contributors"
 
 Var PhoenixFolder
@@ -218,7 +218,7 @@ Section "Install"
  CreateShortcut "$SMPROGRAMS\Drover for Phoenix.lnk" "$INSTDIR\DroverPhoenix.exe"
  WriteRegStr HKCU "Software\DroverPhoenix" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayName" "Drover for Phoenix"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayVersion" "0.1.2"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "DisplayVersion" "0.1.3"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "Publisher" "Drover for Phoenix contributors"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DroverPhoenix" "UninstallString" '"$INSTDIR\Uninstall.exe"'

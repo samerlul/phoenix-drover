@@ -35,7 +35,7 @@ try {
     [IO.File]::WriteAllBytes((Join-Path $project 'build/drover-packet.bin'),$padding)
     & $NsisPath /V2 installer/setup.nsi
     if($LASTEXITCODE) {throw 'Installer build failed.'}
-    $setup=Get-Item dist/DroverPhoenix-Setup-0.1.2-x64.exe
+    $setup=Get-Item dist/DroverPhoenix-Setup-0.1.3-x64.exe
     $checksum=(Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText((Join-Path $project 'dist/SHA256SUMS.txt'),"$checksum  $($setup.Name)`n",(New-Object Text.UTF8Encoding $false))
     Write-Output "Built $($setup.Name)"

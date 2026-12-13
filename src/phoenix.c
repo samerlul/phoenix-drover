@@ -47,7 +47,7 @@ static int download_setup(const wchar_t *path) {
     wchar_t host[256],url_path[2048];
     wcsncpy(host,parts.lpszHostName,parts.dwHostNameLength);host[parts.dwHostNameLength]=0;
     wcsncpy(url_path,parts.lpszUrlPath,parts.dwUrlPathLength);url_path[parts.dwUrlPathLength]=0;
-    HINTERNET session=WinHttpOpen(L"PhoenixDrover/0.1.2",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    HINTERNET session=WinHttpOpen(L"PhoenixDrover/0.1.3",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                                   WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0);
     if(!session) return 2;
     WinHttpSetTimeouts(session,15000,15000,30000,30000);

@@ -12,7 +12,7 @@ function Require-Code([string]$Arguments,[int]$Expected=0) {
 if($env:CI -eq 'true') {
     $project=Split-Path $PSScriptRoot -Parent
     $destination=Join-Path $env:TEMP ('phoenix-default-setup-'+[guid]::NewGuid().ToString('N'))
-    $setup=Join-Path $project 'dist/DroverPhoenix-Setup-0.1.2-x64.exe'
+    $setup=Join-Path $project 'dist/DroverPhoenix-Setup-0.1.3-x64.exe'
     $install=Start-Process -FilePath $setup -ArgumentList ('/S /D='+$destination) -PassThru -Wait -WindowStyle Hidden
     if($install.ExitCode -ne 0) {throw 'Default automatic installer failed.'}
     $configuration=Get-Content -LiteralPath (Join-Path $destination 'settings.ini') -Raw
