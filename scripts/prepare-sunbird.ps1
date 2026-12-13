@@ -25,7 +25,7 @@ function Save-VerifiedDownload([string]$Url,[string]$Hash,[string]$Path) {
 Save-VerifiedDownload $metadata.launcher_url $metadata.launcher_sha256 (Join-Path $destination 'sunbird.exe')
 $loader=Join-Path $destination 'phoenix.dll'
 if(-not (Test-FileHash $loader $metadata.loader_sha256)) {
-    $tar=(Get-Command tar.exe -CommandType Application).Source
+    $tar=(Join-Path ([Environment]::SystemDirectory) 'tar.exe')
     $archive=Join-Path $project "build/sunbird-$($metadata.launcher_version)-site.tar.gz"
     Save-VerifiedDownload $metadata.loader_archive_url $metadata.loader_archive_sha256 $archive
 

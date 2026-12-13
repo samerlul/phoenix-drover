@@ -26,7 +26,7 @@ jobs:
         with:
           msystem: UCRT64
           install: mingw-w64-ucrt-x86_64-gcc
-      - name: Build, test, and package
+      - name: Build, test, and package v0.1.3
         # Build scripts add the compiler directory for windres subprocesses.
         shell: pwsh
         env:
